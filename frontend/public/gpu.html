@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="refresh" content="5">
+  <title>GPU Status</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0f1117;
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px;
+      gap: 24px;
+    }
+    h1 { font-size: 1.4rem; font-weight: 700; color: #f8fafc; }
+    table {
+      border-collapse: collapse;
+      width: min(480px, 100%);
+      font-size: 0.88rem;
+    }
+    td {
+      padding: 10px 16px;
+      border-bottom: 1px solid #1e293b;
+    }
+    td:first-child { color: #64748b; width: 50%; }
+    td:last-child { color: #e2e8f0; font-family: monospace; font-size: 0.9rem; }
+    .bar-wrap {
+      background: #1e293b;
+      border-radius: 4px;
+      height: 6px;
+      width: 100%;
+      margin-top: 4px;
+    }
+    .bar {
+      height: 6px;
+      border-radius: 4px;
+      background: #3b82f6;
+      transition: width 0.4s ease;
+    }
+    .bar.warn { background: #f59e0b; }
+    .bar.hot { background: #ef4444; }
+    a { color: #475569; font-size: 0.8rem; text-decoration: none; }
+    a:hover { color: #94a3b8; }
+    #error { color: #f87171; font-size: 0.85rem; }
+    .note { color: #475569; font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+  <h1>GPU Status</h1>
+  <table id="stats"></table>
+  <p id="error" hidden></p>
+  <p class="note">Auto-refreshes every 5 seconds</p>
+  <a href="/">← Back to Avatar</a>
+
+  <script>
+    fetch('/gpu-status')
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then(d => {
+        const rows = [
+          ['GPU', d.gpu],
+          ['Utilization', `${d.utilization_pct}%`, d.utilization_pct, d.utilization_pct > 80 ? 'warn' : ''],
+          ['VRAM Used', `${d.memory_used_mb} / ${d.memory_total_mb ?? '?'} MB`,
+            d.memory_total_mb ? Math.round(d.memory_used_mb / d.memory_total_mb * 100) : null,
+            d.memory_total_mb && d.memory_used_mb / d.memory_total_mb > 0.85 ? 'warn' : ''],
+          ['Temperature', `${d.temperature_c}°C`, d.temperature_c, d.temperature_c > 75 ? 'hot' : d.temperature_c > 60 ? 'warn' : ''],
+        ];
+        const tbody = rows.map(([label, value, pct, cls]) => {
+          const bar = pct != null
+            ? `<div class="bar-wrap"><div class="bar ${cls || ''}" style="width:${Math.min(pct,100)}%"></div></div>`
+            : '';
+          return `<tr><td>${label}</td><td>${value}${bar}</td></tr>`;
+        }).join('');
+        document.getElementById('stats').innerHTML = tbody;
+      })
+      .catch(e => {
+        const el = document.getElementById('error');
+        el.textContent = `Failed to load GPU status: ${e.message}`;
+        el.hidden = false;
+      });
+  </script>
+</body>
+</html>

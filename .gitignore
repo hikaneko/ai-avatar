@@ -1,0 +1,23 @@
+# Credentials and local config
+.env
+livekit.yaml
+
+# Avatar model (user-supplied binary)
+avatar.glb
+
+# Claude Code internals
+CLAUDE.md
+.claude/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Node
+node_modules/
+dist/
+.cache/
+
+# Logs
+*.log

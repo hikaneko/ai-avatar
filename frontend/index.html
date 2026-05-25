@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Avatar Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      background: #0a0a0a;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    #app {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 48px 1fr 72px;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      border-bottom: 1px solid #1a1a1a;
+      flex-shrink: 0;
+    }
+
+    .logo {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #f8fafc;
+      text-transform: uppercase;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #334155;
+      flex-shrink: 0;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    .dot.connected {
+      background: #22c55e;
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.5);
+    }
+
+    /* ── Video section ── */
+    .video-section {
+      position: relative;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #avatar-video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    #avatar-audio { display: none; }
+
+    /* Source badge — bottom-center pill */
+    .badge {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+    }
+
+    .badge.visible { opacity: 1; }
+
+    .badge-local {
+      background: rgba(120, 53, 15, 0.85);
+      color: #fef3c7;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .badge-gemini {
+      background: rgba(29, 78, 216, 0.85);
+      color: #dbeafe;
+      border: 1px solid rgba(96, 165, 250, 0.35);
+    }
+
+    /* Processing overlay — bottom-center pill (same position as badge) */
+    .processing-overlay {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(8px);
+      padding: 6px 16px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 1;
+      transition: opacity 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .processing-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .processing-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #60a5fa;
+      border-radius: 50%;
+      flex-shrink: 0;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #processing-text {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      letter-spacing: 0.02em;
+    }
+
+    /* Error banner — overlaid inside video section */
+    .error-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(520px, calc(100% - 32px));
+      width: max-content;
+      background: rgba(153, 27, 27, 0.92);
+      color: #fef2f2;
+      border: 1px solid rgba(248, 113, 113, 0.6);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+
+    .error-banner.hidden { display: none; }
+
+    .error-banner-text { flex: 1; line-height: 1.4; word-break: break-word; }
+
+    .error-dismiss {
+      background: none;
+      border: none;
+      color: #fca5a5;
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 0 2px;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-top: 1px solid #1a1a1a;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .footer-center {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-section-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #9ca3af;
+    }
+
+    /* Divider between lang and mode groups */
+    .footer-divider {
+      width: 1px;
+      height: 32px;
+      background: #1a1a1a;
+    }
+
+    /* Buttons */
+    button {
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: background 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    #mic-btn {
+      padding: 7px 18px;
+      border-radius: 20px;
+      background: #1a1a1a;
+      color: #94a3b8;
+      border: 1px solid #2a2a2a;
+    }
+
+    #mic-btn:hover:not(:disabled) {
+      background: #242424;
+      color: #e2e8f0;
+    }
+
+    #mic-btn.muted {
+      background: rgba(124, 58, 237, 0.2);
+      color: #c4b5fd;
+      border-color: rgba(124, 58, 237, 0.5);
+    }
+
+    #connect-btn {
+      padding: 7px 18px;
+      border-radius: 20px;
+      background: #f8fafc;
+      color: #0a0a0a;
+      border: 1px solid transparent;
+    }
+
+    #connect-btn:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    #connect-btn.disconnect {
+      background: transparent;
+      color: #f87171;
+      border: 1.5px solid #dc2626;
+    }
+
+    #connect-btn.disconnect:hover:not(:disabled) {
+      background: rgba(220, 38, 38, 0.1);
+    }
+
+    /* Segmented buttons */
+    .btn-group { display: flex; gap: 3px; }
+
+    .seg-btn {
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      background: transparent;
+      color: #4b5563;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .seg-btn:hover { color: #94a3b8; background: #141414; }
+
+    .seg-btn.active.lang {
+      background: #1a1a1a;
+      color: #f8fafc;
+      border-color: #2a2a2a;
+    }
+
+    .seg-btn.active.mode-auto {
+      background: #1a1a1a;
+      color: #93c5fd;
+      border-color: #1e3a5f;
+    }
+
+    .seg-btn.active.mode-local {
+      background: #1a1a1a;
+      color: #fde68a;
+      border-color: #431407;
+    }
+
+    .seg-btn.active.mode-gemini {
+      background: #1a1a1a;
+      color: #f8fafc;
+      border-color: #2a2a2a;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="header">
+      <span class="logo">AI Avatar</span>
+      <div class="status-indicator">
+        <div class="dot" id="status-dot"></div>
+        <span id="connection-status">Disconnected</span>
+      </div>
+    </header>
+
+    <main class="video-section">
+      <video id="avatar-video" autoplay playsinline muted></video>
+      <audio id="avatar-audio" autoplay></audio>
+
+      <div id="error-banner" class="error-banner hidden">
+        <span id="error-text" class="error-banner-text"></span>
+        <button class="error-dismiss" id="error-dismiss">x</button>
+      </div>
+
+      <div id="source-badge" class="badge" role="status" aria-live="polite"></div>
+
+      <div id="processing-overlay" class="processing-overlay hidden">
+        <div class="processing-spinner"></div>
+        <span id="processing-text">Thinking...</span>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <button id="mic-btn" disabled>Mute</button>
+
+      <div class="footer-center">
+        <div class="btn-section">
+          <span class="btn-section-label">Language</span>
+          <div class="btn-group">
+            <button id="lang-ja" class="seg-btn active lang">日本語</button>
+            <button id="lang-en" class="seg-btn lang">English</button>
+          </div>
+        </div>
+        <div class="footer-divider"></div>
+        <div class="btn-section">
+          <span class="btn-section-label">AI Model</span>
+          <div class="btn-group">
+            <button id="mode-auto" class="seg-btn active mode-auto" title="Short inputs use Local LLM, longer inputs use Gemini">Auto</button>
+            <button id="mode-local" class="seg-btn mode-local" title="Always use local LLM (RTX 4000 Ada)">Local Model</button>
+            <button id="mode-gemini" class="seg-btn mode-gemini" title="Always use Gemini">Gemini</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="connect-btn">Connect</button>
+    </footer>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
