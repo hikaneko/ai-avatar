@@ -15,7 +15,7 @@ LiveKit SFU
 AI Agent
     |-- Silero VAD  (voice activity detection)
     |-- faster-whisper  (speech-to-text, GPU)
-    |-- [short text] --> Ollama / gemma4:e4b  (local LLM, GPU)
+    |-- [short text] --> Ollama / gemma4:e2b  (local LLM, GPU)
     +-- [long text]  --> Google Gemini 2.5 Flash  (external API)
     |
     |  DataChannel  "llm_response"
@@ -36,7 +36,7 @@ Text length determines which LLM answers:
 
 | Condition | Model | Typical latency |
 |-----------|-------|-----------------|
-| Japanese <= 20 chars, or English <= 40 words | Ollama / gemma4:e4b (on-device GPU) | ~600 ms |
+| Japanese <= 20 chars, or English <= 40 words | Ollama / gemma4:e2b (on-device GPU) | ~600 ms |
 | Longer text | Google Gemini 2.5 Flash (API) | ~1-2 s |
 
 The browser lets you override this with **Auto / Local Model / Gemini** buttons.
@@ -48,7 +48,7 @@ Every GPU-intensive task runs on the server. The browser only needs to play WebR
 | Service | Task | Framework | Approx. VRAM |
 |---------|------|-----------|--------------|
 | AI Agent — faster-whisper | Speech-to-text (STT) | CUDA float16 | ~1 GB |
-| local-llm — Ollama / gemma4:e4b | Short conversational replies | CUDA (MoE, 4.5B active) | ~9.6 GB |
+| local-llm — Ollama / gemma4:e2b | Short conversational replies | CUDA (MoE, 4.5B active) | ~9.6 GB |
 | tts-server — Kokoro | Text-to-speech (TTS) | CUDA | ~1.4 GB |
 | renderer — Chrome WebGL | 3D avatar rendering | GPU EGL / Vulkan | shared |
 
@@ -87,7 +87,7 @@ cp livekit.yaml.example livekit.yaml
 ### 3. Pull the local LLM model
 
 ```bash
-docker compose run --rm local-llm ollama pull gemma4:e4b
+docker compose run --rm local-llm ollama pull gemma4:e2b
 ```
 
 ### 4. Place an avatar GLB file
@@ -115,7 +115,7 @@ Accept the self-signed certificate warning, click **Connect**, and speak.
 | redis | 6379 | LiveKit state store |
 | token-server | 8080 | Issues LiveKit JWT tokens, dispatches AI agent |
 | tts-server | 8000 | Kokoro TTS — POST /tts returns WAV + word timings |
-| local-llm | 11434 | Ollama — gemma4:e4b for short replies |
+| local-llm | 11434 | Ollama — gemma4:e2b for short replies |
 | agent | — (host network) | AI agent: VAD + Whisper + LLM routing |
 | renderer | — (host network) | Chrome headless + TalkingHead + LiveKit publish |
 | frontend | 3000 HTTPS | Vite SPA served by nginx, with LiveKit WSS proxy |
@@ -131,7 +131,7 @@ All configuration is in `.env`. Copy `.env.example` and fill in the values.
 | `LIVEKIT_API_KEY` | LiveKit API key (generated in step 2) |
 | `LIVEKIT_API_SECRET` | LiveKit API secret (generated in step 2) |
 | `OLLAMA_BASE_URL` | Ollama API URL, default `http://localhost:11434` |
-| `OLLAMA_MODEL` | Ollama model name, default `gemma4:e4b` |
+| `OLLAMA_MODEL` | Ollama model name, default `gemma4:e2b` |
 
 ## Avatar Model
 
@@ -163,7 +163,7 @@ Open these ports on your GPU server:
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | MIT | Speech-to-text |
 | [Silero VAD](https://github.com/snakers4/silero-vad) | MIT | Voice activity detection |
 | [Ollama](https://ollama.com) | MIT | Local LLM server |
-| [gemma4:e4b](https://ai.google.dev/gemma) | Gemma ToS | Local conversational model |
+| [gemma4:e2b](https://ai.google.dev/gemma) | Gemma ToS | Local conversational model |
 | [Kokoro TTS](https://github.com/hexgrad/kokoro) | Apache 2.0 | Text-to-speech |
 | [TalkingHead](https://github.com/met4citizen/TalkingHead) | MIT | 3D avatar with lip-sync |
 | Google Gemini 2.5 Flash | Commercial API | Long-form conversational replies |
