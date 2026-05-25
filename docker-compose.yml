@@ -85,7 +85,7 @@ services:
       - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://localhost:11434}
-      - OLLAMA_MODEL=${OLLAMA_MODEL:-gemma3:4b}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-gemma4:e4b}
       - QUICK_RESPONSE_TIMEOUT_MS=${QUICK_RESPONSE_TIMEOUT_MS:-600}
     deploy:
       resources:
