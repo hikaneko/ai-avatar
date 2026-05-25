@@ -2,7 +2,6 @@ import asyncio
 import json
 import logging
 import os
-import re
 import time
 
 import httpx
@@ -28,7 +27,7 @@ log = logging.getLogger(__name__)
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 GEMINI_MODEL_NAME = "gemini-2.5-flash"
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
-OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:4b")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
 
 SYSTEM_PROMPT = """\
 You are a friendly AI avatar assistant.
@@ -120,12 +119,10 @@ async def call_ollama(user_text: str, lang: str) -> str:
     async with httpx.AsyncClient(timeout=60.0) as client:
         resp = await client.post(
             f"{OLLAMA_BASE_URL}/api/generate",
-            json={"model": OLLAMA_MODEL, "prompt": prompt, "stream": False, "think": False},
+            json={"model": OLLAMA_MODEL, "prompt": prompt, "stream": False},
         )
         resp.raise_for_status()
-        raw = resp.json().get("response", "")
-        # strip <think>...</think> blocks in case thinking leaks through
-        return re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL).strip()
+        return resp.json().get("response", "").strip()
 
 
 class AvatarAgent(Agent):

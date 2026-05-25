@@ -36,7 +36,7 @@ Text length determines which LLM answers:
 
 | Condition | Model | Typical latency |
 |-----------|-------|-----------------|
-| Japanese <= 20 chars, or English <= 40 words | Ollama / qwen3:4b (on-device GPU) | ~400 ms |
+| Japanese <= 20 chars, or English <= 40 words | Ollama / qwen2.5:3b (on-device GPU) | ~300 ms |
 | Longer text | Google Gemini 2.5 Flash (API) | ~1-2 s |
 
 The browser lets you override this with **Auto / Local Model / Gemini** buttons.
@@ -48,7 +48,7 @@ Every GPU-intensive task runs on the server. The browser only needs to play WebR
 | Service | Task | Framework | Approx. VRAM |
 |---------|------|-----------|--------------|
 | AI Agent — faster-whisper | Speech-to-text (STT) | CUDA float16 | ~1 GB |
-| local-llm — Ollama / qwen3:4b | Short conversational replies | CUDA (Dense, 4B) | ~2.5 GB |
+| local-llm — Ollama / qwen2.5:3b | Short conversational replies | CUDA (Dense, 3B) | ~2.0 GB |
 | tts-server — Kokoro | Text-to-speech (TTS) | CUDA | ~1.4 GB |
 | renderer — Chrome WebGL | 3D avatar rendering | GPU EGL / Vulkan | shared |
 
@@ -87,7 +87,7 @@ cp livekit.yaml.example livekit.yaml
 ### 3. Pull the local LLM model
 
 ```bash
-docker compose run --rm local-llm ollama pull qwen3:4b
+docker compose run --rm local-llm ollama pull qwen2.5:3b
 ```
 
 ### 4. Place an avatar GLB file
@@ -163,7 +163,7 @@ Open these ports on your GPU server:
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | MIT | Speech-to-text |
 | [Silero VAD](https://github.com/snakers4/silero-vad) | MIT | Voice activity detection |
 | [Ollama](https://ollama.com) | MIT | Local LLM server |
-| [qwen3:4b](https://qwenlm.github.io/blog/qwen3/) | Apache 2.0 | Local conversational model |
+| [qwen2.5:3b](https://qwenlm.github.io/blog/qwen2.5/) | Apache 2.0 | Local conversational model |
 | [Kokoro TTS](https://github.com/hexgrad/kokoro) | Apache 2.0 | Text-to-speech |
 | [TalkingHead](https://github.com/met4citizen/TalkingHead) | MIT | 3D avatar with lip-sync |
 | Google Gemini 2.5 Flash | Commercial API | Long-form conversational replies |
